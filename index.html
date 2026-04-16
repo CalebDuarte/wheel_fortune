@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Wheel of Fortune</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1b2a;min-height:100vh;font-family:'Roboto Condensed',sans-serif;color:#fff;display:flex;flex-direction:column;align-items:center;padding:16px;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% -20%,rgba(255,200,0,0.1) 0%,transparent 60%);pointer-events:none}
+h1{font-family:'Oswald',sans-serif;font-size:2.4rem;font-weight:700;letter-spacing:6px;color:#ffd700;text-shadow:0 0 30px rgba(255,215,0,0.5);margin-bottom:6px;text-transform:uppercase}
+.tagline{font-size:0.75rem;letter-spacing:3px;color:#888;margin-bottom:16px}
+.main{display:flex;gap:24px;align-items:flex-start;width:100%;max-width:1000px}
+/* Board */
+.board-area{flex:1;display:flex;flex-direction:column;gap:12px}
+.category-bar{background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.2);padding:8px 16px;text-align:center;font-size:0.7rem;letter-spacing:2px;color:#ffd700;border-radius:4px}
+.letter-board{display:grid;gap:4px;justify-content:center}
+.letter-cell{width:38px;height:48px;border:2px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;border-radius:4px;transition:all 0.4s;background:rgba(255,255,255,0.04);color:transparent;font-family:'Oswald',sans-serif}
+.letter-cell.space{border:none;background:transparent}
+.letter-cell.revealed{background:#e8e8e8;color:#1a1a1a;border-color:#e8e8e8;box-shadow:0 0 10px rgba(255,255,255,0.2)}
+.letter-cell.highlight{animation:flashCell 0.4s ease}
+@keyframes flashCell{0%,100%{background:#e8e8e8}50%{background:#ffd700}}
+/* Wheel area */
+.right-panel{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:280px}
+.wheel-wrap{position:relative;width:260px;height:260px}
+#wheelCanvas{display:block}
+.wheel-pointer{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:24px solid #fff;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5));z-index:2}
+/* Scoreboard */
+.score-board{width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:14px;text-align:center}
+.score-label{font-size:0.6rem;letter-spacing:2px;color:#666;margin-bottom:4px}
+.score-val{font-size:1.8rem;font-family:'Oswald',sans-serif;font-weight:700;color:#ffd700}
+.round-val{font-size:1.1rem;color:#aaa}
+/* Spin value display */
+.spin-result{min-height:36px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;color:#ffd700;letter-spacing:2px}
+/* Controls */
+.controls{display:flex;flex-direction:column;gap:8px;width:100%}
+.btn{padding:10px;border:2px solid;font-family:'Roboto Condensed',sans-serif;font-size:0.9rem;font-weight:700;letter-spacing:1px;cursor:pointer;border-radius:4px;transition:all 0.15s;text-transform:uppercase}
+.btn-spin{background:#ffd700;border-color:#ffd700;color:#0d1b2a}
+.btn-spin:hover:not(:disabled){background:#ffe940;border-color:#ffe940}
+.btn-vowel{background:transparent;border-color:#00aaff;color:#00aaff}
+.btn-vowel:hover:not(:disabled){background:#00aaff;color:#000}
+.btn-solve{background:transparent;border-color:#00cc88;color:#00cc88}
+.btn-solve:hover:not(:disabled){background:#00cc88;color:#000}
+.btn:disabled{opacity:0.3;cursor:not-allowed}
+/* Keyboard */
+.keyboard{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.key-row{display:flex;justify-content:center;gap:4px}
+.key{width:32px;height:32px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.07);color:#fff;font-weight:700;font-size:0.7rem;cursor:pointer;border-radius:3px;transition:all 0.15s;font-family:'Roboto Condensed',sans-serif}
+.key:hover:not(:disabled){background:rgba(255,255,255,0.2)}
+.key:disabled{opacity:0.2;cursor:not-allowed;background:rgba(0,0,0,0.2)}
+.key.vowel{border-color:rgba(0,170,255,0.4);color:#00aaff}
+/* Message */
+.message{text-align:center;font-size:0.85rem;min-height:24px;color:#ffd700;letter-spacing:1px}
+/* Overlay */
+#overlay{position:fixed;inset:0;background:rgba(8,14,22,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:20;backdrop-filter:blur(6px)}
+#overlay h2{font-family:'Oswald',sans-serif;font-size:2rem;letter-spacing:4px;color:#ffd700}
+#overlay p{font-size:0.8rem;color:#888;letter-spacing:1px}
+.btn-start{padding:14px 32px;background:#ffd700;border:none;color:#0d1b2a;font-family:'Oswald',sans-serif;font-size:1rem;font-weight:700;letter-spacing:2px;cursor:pointer;border-radius:4px;transition:all 0.2s;text-transform:uppercase}
+.btn-start:hover{background:#ffe940;transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,215,0,0.3)}
+</style>
+</head>
+<body>
+<h1>Wheel of Fortune</h1>
+<div class="tagline">GUESS THE PUZZLE · SPIN TO WIN</div>
+
+<div id="overlay">
+  <h2>WHEEL OF FORTUNE</h2>
+  <p>Spin the wheel, guess letters, solve the puzzle!</p>
+  <p id="finalMsg"></p>
+  <button class="btn-start" id="startBtn">START GAME</button>
+</div>
+
+<div class="main">
+  <div class="board-area">
+    <div class="category-bar" id="categoryBar">CATEGORY</div>
+    <div class="letter-board" id="letterBoard"></div>
+    <div class="keyboard" id="keyboard"></div>
+    <div class="message" id="message">Press SPIN to begin!</div>
+  </div>
+  <div class="right-panel">
+    <div class="score-board">
+      <div class="score-label">BANK</div>
+      <div class="score-val" id="bankEl">$0</div>
+      <div class="score-label" style="margin-top:8px">TOTAL</div>
+      <div class="round-val" id="totalEl">$0</div>
+    </div>
+    <div class="wheel-wrap">
+      <div class="wheel-pointer"></div>
+      <canvas id="wheelCanvas" width="260" height="260"></canvas>
+    </div>
+    <div class="spin-result" id="spinResult">---</div>
+    <div class="controls">
+      <button class="btn btn-spin" id="spinBtn">🎡 SPIN</button>
+      <button class="btn btn-vowel" id="vowelBtn">Buy Vowel ($250)</button>
+      <button class="btn btn-solve" id="solveBtn">✏️ Solve Puzzle</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PUZZLES=[
+  {word:'SUNSHINE AND RAINBOWS',category:'THINGS'},
+  {word:'BASKETBALL CHAMPIONSHIP',category:'SPORTS'},
+  {word:'COMPUTER PROGRAMMING',category:'SCHOOL'},
+  {word:'CHOCOLATE ICE CREAM',category:'FOOD & DRINK'},
+  {word:'UNDER THE SEA',category:'PHRASE'},
+  {word:'MOUNT EVEREST',category:'PLACES'},
+  {word:'ELECTRIC GUITAR',category:'THINGS'},
+  {word:'SUMMER VACATION',category:'PHRASE'},
+  {word:'SOLAR SYSTEM',category:'SCIENCE'},
+  {word:'WEDNESDAY AFTERNOON',category:'AROUND THE HOUSE'},
+  {word:'JUMPING JACK FLASH',category:'FUN & GAMES'},
+  {word:'GOLDEN GATE BRIDGE',category:'PLACES'},
+  {word:'ROLLER COASTER RIDE',category:'THINGS'},
+  {word:'BREAKFAST IN BED',category:'PHRASE'},
+  {word:'NATIONAL PARK SERVICE',category:'THINGS'},
+];
+
+const SEGMENTS=[
+  {label:'$500',val:500,color:'#c0392b'},{label:'BANKRUPT',val:0,type:'bankrupt',color:'#1a1a1a'},
+  {label:'$700',val:700,color:'#2980b9'},{label:'$600',val:600,color:'#27ae60'},
+  {label:'LOSE TURN',val:0,type:'lose',color:'#555'},{label:'$800',val:800,color:'#e67e22'},
+  {label:'$550',val:550,color:'#8e44ad'},{label:'$2500',val:2500,color:'#c0392b'},
+  {label:'$650',val:650,color:'#2980b9'},{label:'$900',val:900,color:'#27ae60'},
+  {label:'BANKRUPT',val:0,type:'bankrupt',color:'#1a1a1a'},{label:'$1000',val:1000,color:'#f39c12'},
+  {label:'$750',val:750,color:'#8e44ad'},{label:'FREE PLAY',val:500,type:'free',color:'#16a085'},
+];
+
+const VOWELS='AEIOU';
+const canvas=document.getElementById('wheelCanvas');
+const wctx=canvas.getContext('2d');
+const CX=130,CY=130,R=120;
+
+let puzzle,revealed,guessed,bank,total,spinVal,spinning,canAct,currentAngle=0;
+
+function drawWheel(angle=0){
+  const n=SEGMENTS.length,arc=Math.PI*2/n;
+  wctx.clearRect(0,0,260,260);
+  SEGMENTS.forEach((seg,i)=>{
+    const start=angle+i*arc-Math.PI/2,end=start+arc;
+    wctx.beginPath();wctx.moveTo(CX,CY);wctx.arc(CX,CY,R,start,end);wctx.closePath();
+    wctx.fillStyle=seg.color;wctx.fill();
+    wctx.strokeStyle='rgba(0,0,0,0.4)';wctx.lineWidth=2;wctx.stroke();
+    // Text
+    wctx.save();wctx.translate(CX,CY);wctx.rotate(start+arc/2);
+    wctx.textAlign='right';wctx.fillStyle='#fff';
+    wctx.font=`bold ${seg.label.length>5?'8':'10'}px Roboto Condensed`;
+    wctx.shadowColor='rgba(0,0,0,0.8)';wctx.shadowBlur=3;
+    wctx.fillText(seg.label,R-6,4);
+    wctx.restore();
+  });
+  // Center circle
+  wctx.beginPath();wctx.arc(CX,CY,18,0,Math.PI*2);
+  const grad=wctx.createRadialGradient(CX,CY,0,CX,CY,18);
+  grad.addColorStop(0,'#ffd700');grad.addColorStop(1,'#b8860b');
+  wctx.fillStyle=grad;wctx.fill();
+  wctx.strokeStyle='rgba(0,0,0,0.5)';wctx.lineWidth=2;wctx.stroke();
+}
+
+function spin(){
+  if(spinning||!canAct)return;
+  spinning=true;canAct=false;
+  setButtons(false);
+  const totalRotation=Math.PI*2*(4+Math.floor(Math.random()*5))+Math.random()*Math.PI*2;
+  const duration=3000+Math.random()*1000;
+  const start=performance.now();
+  const startAngle=currentAngle;
+  function animate(now){
+    const t=Math.min((now-start)/duration,1);
+    const ease=1-Math.pow(1-t,4);
+    currentAngle=startAngle+totalRotation*ease;
+    drawWheel(currentAngle);
+    if(t<1){requestAnimationFrame(animate)}
+    else{
+      currentAngle=currentAngle%(Math.PI*2);
+      spinning=false;
+      landSegment();
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+function landSegment(){
+  const n=SEGMENTS.length,arc=Math.PI*2/n;
+  // Pointer is at top (angle -PI/2 from center), so find which segment it points to
+  const pointerAngle=(Math.PI*2*3/2-currentAngle)%(Math.PI*2);
+  const idx=Math.floor(pointerAngle/arc)%n;
+  const seg=SEGMENTS[idx];
+  spinVal=seg.val;
+  if(seg.type==='bankrupt'){
+    bank=0;updateUI();
+    setMessage('💸 BANKRUPT! Your bank is wiped!');
+    document.getElementById('spinResult').textContent='BANKRUPT!';
+    setTimeout(()=>{canAct=true;setButtons(true)},1500);
+  } else if(seg.type==='lose'){
+    setMessage('😬 LOSE A TURN!');
+    document.getElementById('spinResult').textContent='LOSE TURN';
+    setTimeout(()=>{canAct=true;setButtons(true)},1500);
+  } else if(seg.type==='free'){
+    spinVal=500;
+    document.getElementById('spinResult').textContent='FREE PLAY - $'+spinVal;
+    setMessage('🎉 FREE PLAY! Guess any letter free!');
+    canAct=true;setButtons(true,true);
+  } else {
+    document.getElementById('spinResult').textContent='$'+seg.val+' PER LETTER';
+    setMessage('Got $'+seg.val+'! Now guess a consonant.');
+    canAct=true;setButtons(true,true);
+  }
+}
+
+function buildBoard(){
+  const board=document.getElementById('letterBoard');
+  board.innerHTML='';
+  const words=puzzle.word.split(' ');
+  const maxLen=Math.max(...words.map(w=>w.length));
+  // Determine grid rows/cols
+  const rows=[];
+  let currentRow=[];let rowLen=0;
+  words.forEach(w=>{
+    if(rowLen+w.length+(rowLen?1:0)>12&&currentRow.length){rows.push([...currentRow]);currentRow=[w];rowLen=w.length}
+    else{if(rowLen)rowLen++;currentRow.push(w);rowLen+=w.length}
+  });
+  if(currentRow.length)rows.push(currentRow);
+  board.style.gridTemplateColumns='1fr';
+  rows.forEach(rowWords=>{
+    const rowDiv=document.createElement('div');rowDiv.style.cssText='display:flex;gap:4px;justify-content:center;margin-bottom:4px';
+    rowWords.forEach((w,wi)=>{
+      if(wi>0){const sp=document.createElement('div');sp.style.cssText='width:16px';rowDiv.appendChild(sp)}
+      w.split('').forEach(ch=>{
+        const cell=document.createElement('div');cell.className='letter-cell';
+        cell.dataset.letter=ch;cell.textContent=ch;
+        cell.id='cell-'+Math.random().toString(36).substr(2,6);
+        rowDiv.appendChild(cell);
+      });
+    });
+    board.appendChild(rowDiv);
+  });
+  updateBoard();
+}
+
+function updateBoard(){
+  document.querySelectorAll('.letter-cell').forEach(cell=>{
+    const l=cell.dataset.letter;
+    cell.classList.toggle('revealed',revealed.has(l));
+  });
+}
+
+function buildKeyboard(){
+  const kb=document.getElementById('keyboard');kb.innerHTML='';
+  const rows=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
+  rows.forEach(row=>{
+    const rd=document.createElement('div');rd.className='key-row';
+    row.split('').forEach(ch=>{
+      const btn=document.createElement('button');btn.className='key';
+      if(VOWELS.includes(ch))btn.classList.add('vowel');
+      btn.textContent=ch;btn.dataset.key=ch;
+      btn.addEventListener('click',()=>guessLetter(ch));
+      rd.appendChild(btn);
+    });
+    kb.appendChild(rd);
+  });
+}
+
+function guessLetter(ch){
+  if(!canAct||guessed.has(ch))return;
+  const isVowel=VOWELS.includes(ch);
+  if(isVowel&&!document.getElementById('vowelBtn').dataset.active){setMessage('You need to buy a vowel first!');return}
+  if(isVowel&&bank<250&&!document.getElementById('vowelBtn').dataset.free){setMessage("Not enough money to buy a vowel!");return}
+  guessed.add(ch);
+  document.querySelector(`.key[data-key="${ch}"]`).disabled=true;
+  if(puzzle.word.includes(ch)){
+    const count=puzzle.word.split('').filter(l=>l===ch).length;
+    revealed.add(ch);
+    updateBoard();
+    // Flash cells
+    document.querySelectorAll(`.letter-cell[data-letter="${ch}"]`).forEach(c=>c.classList.add('highlight'));
+    setTimeout(()=>document.querySelectorAll('.letter-cell.highlight').forEach(c=>c.classList.remove('highlight')),800);
+    if(!isVowel){bank+=spinVal*count;total+=spinVal*count}
+    else{bank-=250;total-=250}
+    updateUI();
+    const won=puzzle.word.split('').filter(l=>l!==' ').every(l=>revealed.has(l));
+    if(won){setTimeout(()=>winRound(),600)}
+    else{setMessage(ch+' is correct! ×'+count+(isVowel?'':' = $'+(spinVal*count)));canAct=true;setButtons(true)}
+  } else {
+    setMessage("No "+ch+" in the puzzle!");
+    spinVal=0;
+    document.getElementById('spinResult').textContent='---';
+    setTimeout(()=>{canAct=true;setButtons(true)},800);
+  }
+  document.getElementById('vowelBtn').removeAttribute('data-active');
+  document.getElementById('vowelBtn').removeAttribute('data-free');
+}
+
+function setButtons(spinOn,lettersOn=false){
+  document.getElementById('spinBtn').disabled=!spinOn;
+  document.getElementById('vowelBtn').disabled=!spinOn;
+  document.getElementById('solveBtn').disabled=!spinOn;
+  document.querySelectorAll('.key').forEach(k=>{
+    const isVowel=VOWELS.includes(k.dataset.key);
+    k.disabled=guessed.has(k.dataset.key)||(lettersOn?false:true);
+  });
+}
+
+function buyVowel(){
+  if(bank<250&&!revealed.size){setMessage("Not enough money! You need $250 to buy a vowel.");return}
+  if(bank<250){setMessage("Not enough money! You need $250 to buy a vowel.");return}
+  setMessage("Select a vowel (A, E, I, O, U)");
+  document.getElementById('vowelBtn').dataset.active='1';
+  document.querySelectorAll('.key.vowel').forEach(k=>{if(!guessed.has(k.dataset.key))k.disabled=false});
+  document.querySelectorAll('.key:not(.vowel)').forEach(k=>k.disabled=true);
+  document.getElementById('spinBtn').disabled=true;
+}
+
+function solvePuzzle(){
+  const guess=prompt('Enter your solution:');
+  if(!guess)return;
+  if(guess.toUpperCase().trim()===puzzle.word){
+    // Reveal all
+    puzzle.word.split('').forEach(ch=>{if(ch!==' ')revealed.add(ch)});
+    updateBoard();
+    setTimeout(()=>winRound(),400);
+  } else {
+    setMessage('❌ Wrong solution! Keep trying.');
+  }
+}
+
+function winRound(){
+  total+=bank;
+  setMessage('🎉 PUZZLE SOLVED! You earned $'+bank+'! Total: $'+total);
+  updateUI();
+  setButtons(false);
+  setTimeout(()=>nextPuzzle(),2500);
+}
+
+function nextPuzzle(){
+  const ov=document.getElementById('overlay');
+  document.getElementById('finalMsg').textContent='Total Winnings: $'+total;
+  ov.querySelector('h2').textContent='ROUND COMPLETE!';
+  ov.querySelector('p').textContent='Ready for the next puzzle?';
+  ov.querySelector('#startBtn').textContent='NEXT PUZZLE';
+  ov.style.display='flex';
+}
+
+function updateUI(){
+  document.getElementById('bankEl').textContent='$'+bank;
+  document.getElementById('totalEl').textContent='$'+total;
+}
+
+function setMessage(msg){document.getElementById('message').textContent=msg}
+
+function initGame(){
+  puzzle=PUZZLES[Math.floor(Math.random()*PUZZLES.length)];
+  revealed=new Set();guessed=new Set();
+  bank=0;if(total===undefined)total=0;
+  spinVal=0;canAct=true;spinning=false;
+  document.getElementById('categoryBar').textContent=puzzle.category;
+  document.getElementById('spinResult').textContent='---';
+  buildBoard();buildKeyboard();updateUI();
+  setMessage('Spin the wheel to start!');
+  setButtons(true);
+  drawWheel(currentAngle);
+}
+
+document.getElementById('spinBtn').addEventListener('click',spin);
+document.getElementById('vowelBtn').addEventListener('click',buyVowel);
+document.getElementById('solveBtn').addEventListener('click',solvePuzzle);
+document.getElementById('startBtn').addEventListener('click',()=>{
+  document.getElementById('overlay').style.display='none';
+  if(!total)total=0;
+  initGame();
+});
+
+drawWheel();
+</script>
+</body>
+</html>
